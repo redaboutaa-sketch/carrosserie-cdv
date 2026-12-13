@@ -30,12 +30,14 @@
  */
 
 @theme {
-  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme inline {
   --color-primary-glow: var(--primary-glow);
+  --color-insurance: var(--insurance);
+  --color-insurance-highlight: var(--insurance-highlight);
   --color-success: var(--success);
   --shadow-glow: var(--shadow-glow);
   --radius-sm: calc(var(--radius) - 4px);
@@ -83,13 +85,16 @@
 :root {
   color-scheme: dark;
   --radius: 0.25rem;
-  --background: oklch(0.11 0 0);
+  --background: oklch(0.08 0 0);
   --foreground: oklch(0.99 0 0);
   --card: oklch(0.16 0.003 260);
   --card-foreground: oklch(0.99 0 0);
   --popover: oklch(0.16 0.003 260);
   --popover-foreground: oklch(0.99 0 0);
-  --primary: oklch(0.56 0.24 262);
+  --primary: oklch(0.56 0.25 260);
+  --insurance: oklch(0.18 0.065 255);
+  --insurance-highlight: oklch(0.79 0.09 245);
+  --hero-shade: linear-gradient(90deg, var(--background) 0%, color-mix(in oklab, var(--background) 94%, transparent) 24%, color-mix(in oklab, var(--background) 30%, transparent) 47%, transparent 65%);
   --primary-foreground: oklch(0.99 0 0);
   --primary-glow: oklch(0.68 0.2 255);
   --secondary: oklch(0.2 0.003 260);
@@ -171,8 +176,15 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    text-transform: uppercase;
-    letter-spacing: 0.01em;
-    line-height: 1;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
   }
+}
+
+.site-header img { width: 195px; height: auto; }
+.compact-services .service-icon { width: 76px; height: 60px; stroke-width: 2; }
+.home-hero-shade { background: var(--hero-shade); }
+@media (max-width: 639px) {
+  .site-header img { width: 165px; }
+  .compact-services .service-icon { width: 64px; height: 52px; }
 }

@@ -16,19 +16,19 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="site-header sticky top-0 z-40 bg-background/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-24 max-w-7xl items-center justify-between gap-4 px-5 sm:px-10">
         <Link to="/" className="-ml-2 shrink-0" onClick={() => setOpen(false)}>
-          <Logo />
+          <Logo variant="full" />
         </Link>
 
-        <nav aria-label="Navigation principale" className="hidden items-center gap-8 lg:flex">
+        <nav aria-label="Navigation principale" className="hidden items-center gap-10 lg:flex">
           {NAV.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               activeOptions={{ exact: true }}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[status=active]:text-foreground"
+              className="border-b-4 border-transparent py-2 text-base font-semibold text-foreground transition-colors hover:text-primary data-[status=active]:border-primary"
             >
               {item.label}
             </Link>
@@ -38,9 +38,9 @@ export function SiteHeader() {
         <div className="flex items-center gap-3">
           <a
             href={SITE.phoneHref}
-            className="hidden items-center gap-2 text-sm font-semibold whitespace-nowrap hover:text-primary-glow sm:flex"
+            className="hidden items-center gap-2 text-lg font-semibold whitespace-nowrap hover:text-primary-glow sm:flex"
           >
-            <Phone className="size-4 text-primary-glow" aria-hidden="true" />
+            <Phone className="size-6 fill-primary text-primary" aria-hidden="true" />
             {SITE.phoneDisplay}
           </a>
           <Button asChild className="hidden sm:inline-flex">

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 
-import atelier from "@/assets/atelier-carrosserie.jpg";
+import atelier from "@/assets/atelier-vendeville.png.asset.json";
 import { InsuranceBanner } from "@/components/InsuranceBanner";
 import { ServicesGrid } from "@/components/ServicesGrid";
 import { Button } from "@/components/ui/button";
@@ -28,58 +29,51 @@ function Index() {
       <section className="relative overflow-hidden">
         {/* Desktop: the photo fills the section, its dark left half sits behind the text. */}
         <img
-          src={atelier}
+          src={atelier.url}
           alt=""
-          width={1792}
-          height={1008}
+          width={2160}
+          height={720}
           fetchPriority="high"
-          className="absolute inset-0 hidden h-full w-full object-cover object-right lg:block"
+          className="absolute inset-0 hidden h-full w-full object-cover object-center lg:block"
         />
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="max-w-xl py-12 sm:py-16 lg:py-32">
-            <p className="text-sm font-semibold tracking-[0.2em] text-primary-glow uppercase">
-              Carrosserie de Vendeville
-            </p>
-            <h1 className="mt-4 text-5xl font-bold sm:text-6xl lg:text-7xl">
-              Votre carrossier <span className="text-primary-glow">à Vendeville</span>
+        <div className="home-hero-shade absolute inset-0 hidden lg:block" />
+        <div className="relative mx-auto max-w-7xl px-5 sm:px-10">
+          <div className="max-w-xl py-10 lg:py-11">
+            <h1 className="text-4xl font-extrabold sm:text-5xl lg:text-[56px]">
+              Votre carrossier<br />à Vendeville
             </h1>
-            <p className="mt-6 text-lg text-muted-foreground">
+            <p className="mt-2 max-w-lg text-lg leading-tight font-semibold text-muted-foreground lg:text-xl">
               Réparation de carrosserie, remplacement de pare-brise, mécanique et entretien rapide.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg" className="h-12 text-base shadow-glow">
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
+              <Button asChild size="lg" className="h-12 text-base">
                 <Link to="/devis">Demander un devis</Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-12 text-base">
-                <Link to="/prestations">Voir les prestations</Link>
-              </Button>
+              <Link to="/prestations" className="inline-flex items-center gap-2 py-3 text-base font-semibold hover:text-primary-glow">Voir les prestations <ArrowRight className="size-5" aria-hidden="true" /></Link>
             </div>
           </div>
         </div>
         {/* Mobile and tablet: the photo sits under the text, never behind it. */}
         <img
-          src={atelier}
-          alt="Berline noire dans l’atelier de carrosserie, sous un éclairage bleu"
-          width={1792}
-          height={1008}
+          src={atelier.url}
+          alt="Voiture grise dans un atelier de carrosserie lumineux"
+          width={2160}
+          height={720}
           fetchPriority="high"
-          className="aspect-[4/3] w-full object-cover object-[78%_center] sm:aspect-video lg:hidden"
+          className="aspect-video w-full object-cover object-right lg:hidden"
         />
       </section>
 
       <InsuranceBanner />
 
-      <section aria-labelledby="prestations-titre" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 id="prestations-titre" className="text-4xl font-bold sm:text-5xl">
+      <section aria-labelledby="prestations-titre" className="mx-auto w-full max-w-7xl px-5 pt-5 pb-7 sm:px-10">
+        <div>
+          <h2 id="prestations-titre" className="text-3xl font-bold sm:text-4xl">
             Nos prestations
           </h2>
-          <Link to="/prestations" className="text-sm font-semibold text-primary-glow hover:underline">
-            Voir les prestations
-          </Link>
         </div>
-        <div className="mt-8">
-          <ServicesGrid />
+        <div className="mt-6">
+          <ServicesGrid compact />
         </div>
       </section>
     </>

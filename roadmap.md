@@ -2,5 +2,5 @@
 
 - [x] Intégrer le logo fourni (PDF) dans l'en-tête, le pied de page et l'icône du site
 - [x] Vérifier le site et le formulaire de devis (envoi de test)
-- [ ] Maquette : en attente du fichier du client
+- [x] Reproduire la maquette reçue et vérifier les affichages ordinateur et téléphone
 - [ ] E-mail direct vers contact.carrosserie.cdv@gmail.com : en attente d'un nom de domaine vérifié
