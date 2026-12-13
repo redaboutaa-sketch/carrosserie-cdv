@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Business facts (phone, address, hours, service list) live in `src/lib/site.ts`; pages read them from there. Why: one place to change them.
+- The quote form's schema and e-mail text live in `src/lib/devis.ts`, shared by the form and `submitDevis`. Why: client and server validate identically.
+- `submitDevis` stores the request first, then e-mails; it returns `ok: true` only when the e-mail service accepted the message. Why: the owner requires the success message to mean a real send.
+- The client sends one request id per form fill and reuses it on retry. Why: a repeat or double click must not create a second request or e-mail.
+- Semantic color tokens only (`src/styles.css`); headings use `--font-display`. Why: single dark theme (black, white, vivid blue, taupe).
