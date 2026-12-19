@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Ajouter et vérifier le lien de devis WhatsApp avec le numéro confirmé 06 87 09 40 03
+
 - [x] Intégrer le logo fourni (PDF) dans l'en-tête, le pied de page et l'icône du site
 - [x] Vérifier le site et le formulaire de devis (envoi de test)
 - [x] Reproduire la maquette reçue et vérifier les affichages ordinateur et téléphone

@@ -1,14 +1,14 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
-import { CircleAlert, CircleCheck, Loader2, Sparkles } from "lucide-react";
+import { CircleAlert, CircleCheck, Loader2, MessageCircle, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { prepareAnalysisImages } from "@/lib/damage-images";
-import { DAMAGE_DESCRIPTION_MAX, PRESTATIONS, PHOTO_TYPES, VIDEO_TYPES, devisSchema, validatePhotos, validateVideos } from "@/lib/devis";
+import { DAMAGE_DESCRIPTION_MAX, PRESTATIONS, PHOTO_TYPES, VIDEO_TYPES, buildDevisWhatsAppUrl, devisSchema, validatePhotos, validateVideos } from "@/lib/devis";
 import { describeDamage, submitDevis } from "@/lib/devis.functions";
 import { cn } from "@/lib/utils";
 
@@ -410,6 +410,21 @@ export function DevisForm() {
         {status === "sending" ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
         Envoyer ma demande de devis
       </Button>
+
+      <div className="space-y-2">
+        <Button asChild variant="outline" size="lg" className="h-auto min-h-12 w-full whitespace-normal py-3 text-base">
+          <a href={buildDevisWhatsAppUrl(values)} target="_blank" rel="noopener noreferrer" aria-describedby="whatsapp-aide">
+            <MessageCircle aria-hidden="true" />
+            Envoyer mon devis par WhatsApp
+          </a>
+        </Button>
+        <p id="whatsapp-aide" className="text-sm text-muted-foreground">
+          WhatsApp s’ouvre avec les informations saisies et la description des dommages.
+          Vérifiez le message puis appuyez sur Envoyer dans WhatsApp.
+          Les photos et vidéos sélectionnées ici ne sont pas transférées : ajoutez-les directement dans la conversation.
+          Ce lien n’envoie pas le formulaire par e-mail.
+        </p>
+      </div>
 
       <div aria-live="polite">
         {status === "sent" ? (

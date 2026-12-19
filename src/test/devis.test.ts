@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDevisSubject, buildDevisText, devisSchema, validatePhotos, matchesPhotoType, MAX_PHOTO_BYTES, validateVideos, MAX_VIDEO_BYTES, validateAnalysisImages, MAX_ANALYSIS_IMAGES, MAX_ANALYSIS_IMAGE_BYTES, matchesVideoType, parseDevisForm } from "@/lib/devis";
+import { buildDevisWhatsAppUrl, buildDevisSubject, buildDevisText, devisSchema, validatePhotos, matchesPhotoType, MAX_PHOTO_BYTES, validateVideos, MAX_VIDEO_BYTES, validateAnalysisImages, MAX_ANALYSIS_IMAGES, MAX_ANALYSIS_IMAGE_BYTES, matchesVideoType, parseDevisForm } from "@/lib/devis";
 
 const valid = {
   id: "3f0c8a52-6d0b-4c1e-9a55-2f1f6f0f9b11",
@@ -16,6 +16,18 @@ const valid = {
 };
 
 describe("demande de devis", () => {
+  it("prépare le devis et les dommages dans un lien WhatsApp sans exposer le champ anti-spam", () => {
+    const fields = { ...valid, description: "Choc & rayures à l’avant", damageDescription: "Aile abîmée", trap: "secret-antispam" };
+    const url = new URL(buildDevisWhatsAppUrl(fields));
+    expect(url.origin).toBe("https://wa.me");
+    expect(url.pathname).toBe("/33687094003");
+    const text = url.searchParams.get("text");
+    expect(text).toContain("Jean Dupont");
+    expect(text).toContain("Choc & rayures à l’avant");
+    expect(text).toContain("Aile abîmée");
+    expect(text).not.toContain("secret-antispam");
+  });
+
   it("permet un devis sans vidéos", () => {
     expect(validateVideos([])).toBeNull();
   });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SITE } from "./site";
 
 export const PRESTATIONS = ["Carrosserie", "Mécanique", "Service rapide", "Pare-brise", "Autre"] as const;
 
@@ -130,11 +131,18 @@ export const devisSchema = z.object({
 
 export type DevisInput = z.infer<typeof devisSchema>;
 
+type DevisMessageInput = Omit<DevisInput, "id" | "trap" | "service"> & { service: string };
+
+export function buildDevisWhatsAppUrl(d: DevisMessageInput): string {
+  const text = `Bonjour, je souhaite un devis pour mon véhicule.\n\n${buildDevisText(d)}`;
+  return `https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent(text)}`;
+}
+
 export function buildDevisSubject(d: Pick<DevisInput, "service" | "fullName">): string {
   return `Nouvelle demande de devis – ${d.service} – ${d.fullName}`;
 }
 
-export function buildDevisText(d: DevisInput): string {
+export function buildDevisText(d: DevisMessageInput): string {
   const lines = [
     `Nom et prénom : ${d.fullName}`,
     `Téléphone : ${d.phone}`,

@@ -2,6 +2,7 @@ export const SITE = {
   name: "Carrosserie de Vendeville",
   phoneDisplay: "06 87 09 40 03",
   phoneHref: "tel:+33687094003",
+  whatsappNumber: "33687094003",
   email: "contact.carrosserie.cdv@gmail.com",
   street: "21 rue de Faches",
   city: "59175 Vendeville",
