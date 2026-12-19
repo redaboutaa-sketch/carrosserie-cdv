@@ -1,6 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { notifyOwner } from "@lovable.dev/email-js";
-
 import { draftDamageDescription, type DamageDraft } from "./damage.server";
 import { buildDevisSubject, buildDevisText, matchesPhotoType, matchesVideoType, parseDamageForm, parseDevisForm } from "./devis";
 
@@ -97,14 +95,14 @@ export const submitDevis = createServerFn({ method: "POST" })
       videoLines.push(`Vidéo ${index + 1} : ${link.data.signedUrl}`);
     }
     const text = [buildDevisText(data), ...(photoLines.length ? ["", "Photos du véhicule (liens privés valables 7 jours) :", ...photoLines] : []), ...(videoLines.length ? ["", "Vidéos du véhicule (liens privés valables 7 jours) :", ...videoLines] : [])].join("\n");
-    const result = await notifyOwner(
-      { subject: buildDevisSubject(data), text, replyTo: data.email },
-      {
-        apiKey: process.env["LOVABLE_API_KEY"],
-        idempotencyKey: `devis-${data.id}`,
-      },
-    );
-    if (!result.sent) return { ok: false };
+    const { sendDevisEmail } = await import("./email.server");
+    const sent = await sendDevisEmail({
+      subject: buildDevisSubject(data),
+      text,
+      replyTo: data.email,
+      idempotencyKey: `devis-${data.id}`,
+    });
+    if (!sent) return { ok: false };
 
     await supabaseAdmin.from("quote_requests").update({ email_sent: true }).eq("id", data.id);
     return { ok: true };
