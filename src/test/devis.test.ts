@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDevisSubject, buildDevisText, devisSchema, validatePhotos, matchesPhotoType, MAX_PHOTO_BYTES, validateVideos, MAX_VIDEO_BYTES, matchesVideoType, parseDevisForm } from "@/lib/devis";
+import { buildDevisSubject, buildDevisText, devisSchema, validatePhotos, matchesPhotoType, MAX_PHOTO_BYTES, validateVideos, MAX_VIDEO_BYTES, validateAnalysisImages, MAX_ANALYSIS_IMAGES, MAX_ANALYSIS_IMAGE_BYTES, matchesVideoType, parseDevisForm } from "@/lib/devis";
 
 const valid = {
   id: "3f0c8a52-6d0b-4c1e-9a55-2f1f6f0f9b11",
@@ -12,6 +12,7 @@ const valid = {
   vehicle: "",
   registration: "",
   trap: "",
+  damageDescription: "",
 };
 
 describe("demande de devis", () => {
@@ -122,5 +123,26 @@ describe("demande de devis", () => {
     ]) {
       expect(text).toContain(part);
     }
+  });
+
+  it("joint la description des dommages au message quand elle existe", () => {
+    const text = buildDevisText({ ...devisSchema.parse(valid), damageDescription: "Rayure sur l’aile avant gauche." });
+    expect(text).toContain("Description des dommages");
+    expect(text).toContain("Rayure sur l’aile avant gauche.");
+    expect(buildDevisText(devisSchema.parse(valid))).not.toContain("Description des dommages");
+  });
+
+  it("limite la description des dommages à 1500 caractères", () => {
+    expect(devisSchema.safeParse({ ...valid, damageDescription: "a".repeat(1500) }).success).toBe(true);
+    expect(devisSchema.safeParse({ ...valid, damageDescription: "a".repeat(1501) }).success).toBe(false);
+  });
+
+  it("n’analyse que des images JPEG réduites, de 1 à 11", () => {
+    const image = { type: "image/jpeg", size: 1000 };
+    expect(validateAnalysisImages([])).not.toBeNull();
+    expect(validateAnalysisImages(Array.from({ length: MAX_ANALYSIS_IMAGES }, () => image))).toBeNull();
+    expect(validateAnalysisImages(Array.from({ length: MAX_ANALYSIS_IMAGES + 1 }, () => image))).not.toBeNull();
+    expect(validateAnalysisImages([{ type: "image/png", size: 1000 }])).not.toBeNull();
+    expect(validateAnalysisImages([{ type: "image/jpeg", size: MAX_ANALYSIS_IMAGE_BYTES + 1 }])).not.toBeNull();
   });
 });

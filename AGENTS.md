@@ -38,3 +38,4 @@ use the editor.
 - Semantic color tokens only (`src/styles.css`); headings use `--font-display`. Why: single dark theme (black, white, vivid blue, taupe).
 - The home page uses compact service and footer presentations; other pages keep detailed versions. Why: reproduce the supplied mockup without removing useful information elsewhere.
 - Quote photos use a private Storage bucket, server-side file validation and expiring email links; no public access policies. Why: vehicle photos must remain confidential.
+- The damage description is drafted in `src/lib/damage.server.ts` through `@lovable.dev/ai-gateway`, from reduced JPEG copies and video still frames the browser prepares (`src/lib/damage-images.ts`); the customer reviews the text before it is sent. Why: the default text model reads images only, and full-size media would exhaust server memory.

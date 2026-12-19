@@ -1,14 +1,15 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
-import { CircleAlert, CircleCheck, Loader2 } from "lucide-react";
+import { CircleAlert, CircleCheck, Loader2, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { PRESTATIONS, PHOTO_TYPES, VIDEO_TYPES, devisSchema, validatePhotos, validateVideos } from "@/lib/devis";
-import { submitDevis } from "@/lib/devis.functions";
+import { prepareAnalysisImages } from "@/lib/damage-images";
+import { DAMAGE_DESCRIPTION_MAX, PRESTATIONS, PHOTO_TYPES, VIDEO_TYPES, devisSchema, validatePhotos, validateVideos } from "@/lib/devis";
+import { describeDamage, submitDevis } from "@/lib/devis.functions";
 import { cn } from "@/lib/utils";
 
 const EMPTY = {
@@ -20,12 +21,17 @@ const EMPTY = {
   vehicle: "",
   registration: "",
   trap: "",
+  damageDescription: "",
 };
 type Fields = typeof EMPTY;
 type FieldName = keyof Fields;
 
 const SUCCESS = "Votre demande a bien été envoyée. Notre équipe vous recontactera.";
 const FAILURE = "L’envoi a échoué. Réessayez ou appelez-nous au 06 87 09 40 03.";
+
+const DRAFT_FAILURE = "La description n’a pas pu être rédigée. Vous pouvez l’écrire vous-même ou réessayer.";
+const DRAFT_NOTHING = "Vos photos et vidéos n’ont pas pu être lues par ce navigateur. Vous pouvez écrire la description vous-même.";
+const DRAFT_SKIPPED = "Un fichier n’a pas pu être lu par ce navigateur : il n’a pas été analysé, mais il sera bien joint à votre demande.";
 
 const fieldClass = "h-11 bg-background text-base md:text-base";
 
@@ -38,6 +44,10 @@ export function DevisForm() {
   const [videos, setVideos] = useState<File[]>([]);
   const [videoError, setVideoError] = useState<string | null>(null);
   const videoInput = useRef<HTMLInputElement>(null);
+  const draft = useServerFn(describeDamage);
+  const draftMutation = useMutation({ mutationFn: draft });
+  const [drafting, setDrafting] = useState(false);
+  const [draftNote, setDraftNote] = useState<{ error: boolean; text: string } | null>(null);
   const [values, setValues] = useState<Fields>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
@@ -49,6 +59,34 @@ export function DevisForm() {
     setValues((v) => ({ ...v, [name]: value }));
     if (status === "sent") setStatus("idle");
   };
+
+  async function onDraft() {
+    if (drafting || photos.length + videos.length === 0) return;
+    setDrafting(true);
+    setDraftNote(null);
+    try {
+      const { images, skipped } = await prepareAnalysisImages(photos, videos);
+      if (images.length === 0) {
+        setDraftNote({ error: true, text: DRAFT_NOTHING });
+        return;
+      }
+      const payload = new FormData();
+      payload.set("vehicle", values.vehicle);
+      payload.set("trap", values.trap);
+      images.forEach((image, index) => payload.append("images", image, `image-${index}.jpg`));
+      const result = await draftMutation.mutateAsync({ data: payload });
+      if (result.ok) {
+        set("damageDescription")(result.text);
+        setDraftNote(skipped > 0 ? { error: false, text: DRAFT_SKIPPED } : null);
+      } else {
+        setDraftNote({ error: true, text: DRAFT_FAILURE });
+      }
+    } catch {
+      setDraftNote({ error: true, text: DRAFT_FAILURE });
+    } finally {
+      setDrafting(false);
+    }
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -87,6 +125,7 @@ export function DevisForm() {
         setVideos([]);
         setVideoError(null);
         if (videoInput.current) videoInput.current.value = "";
+        setDraftNote(null);
         setStatus("sent");
       } else {
         setStatus("failed");
@@ -313,6 +352,48 @@ export function DevisForm() {
         ) : null}
       </div>
 
+      <div className="rounded-md border border-border p-4">
+        <Label htmlFor="damageDescription">Description des dommages (facultatif)</Label>
+        <p id="damageDescription-aide" className="mt-2 text-sm text-muted-foreground">
+          Ajoutez des photos ou des vidéos, puis laissez-nous rédiger une description des dommages visibles.
+          Vos images sont analysées automatiquement par une intelligence artificielle. Relisez le texte et corrigez-le
+          avant l’envoi : il sera joint à votre demande.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-3 h-auto min-h-11 w-full py-2 whitespace-normal sm:w-auto"
+          disabled={drafting || status === "sending" || photos.length + videos.length === 0}
+          onClick={onDraft}
+        >
+          {drafting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+          {drafting
+            ? "Analyse de vos images en cours…"
+            : values.damageDescription
+              ? "Rédiger à nouveau la description"
+              : "Rédiger la description des dommages"}
+        </Button>
+        <div aria-live="polite">
+          {draftNote ? (
+            <p role={draftNote.error ? "alert" : undefined} className={cn("mt-2 text-sm", draftNote.error ? "text-destructive" : "text-muted-foreground")}>
+              {draftNote.text}
+            </p>
+          ) : null}
+        </div>
+        <Textarea
+          id="damageDescription"
+          rows={5}
+          maxLength={DAMAGE_DESCRIPTION_MAX}
+          disabled={drafting}
+          className="mt-3 bg-background text-base md:text-base"
+          value={values.damageDescription}
+          onChange={(e) => set("damageDescription")(e.target.value)}
+          aria-describedby={errors.damageDescription ? "damageDescription-aide damageDescription-erreur" : "damageDescription-aide"}
+          aria-invalid={!!errors.damageDescription}
+        />
+        {err("damageDescription")}
+      </div>
+
       {/* Hidden from people; bots that fill it are stored but never e-mailed. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label htmlFor="site-web">Site web</label>
@@ -325,7 +406,7 @@ export function DevisForm() {
         />
       </div>
 
-      <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={status === "sending"}>
+      <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={status === "sending" || drafting}>
         {status === "sending" ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
         Envoyer ma demande de devis
       </Button>

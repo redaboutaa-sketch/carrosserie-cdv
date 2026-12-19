@@ -17,6 +17,7 @@ export type Database = {
       quote_requests: {
         Row: {
           created_at: string
+          damage_description: string | null
           description: string
           email: string
           email_sent: boolean
@@ -33,6 +34,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          damage_description?: string | null
           description: string
           email: string
           email_sent?: boolean
@@ -48,6 +50,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          damage_description?: string | null
           description?: string
           email?: string
           email_sent?: boolean

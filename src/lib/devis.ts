@@ -10,6 +10,33 @@ export const MAX_VIDEOS = 2;
 export const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 export const VIDEO_TYPES = ["video/mp4", "video/quicktime"] as const;
 
+// The damage description is drafted from reduced JPEG copies made in the browser:
+// one per photo and a few still frames per video.
+export const FRAMES_PER_VIDEO = 3;
+export const MAX_ANALYSIS_IMAGES = MAX_PHOTOS + MAX_VIDEOS * FRAMES_PER_VIDEO;
+export const MAX_ANALYSIS_IMAGE_BYTES = 700 * 1024;
+export const DAMAGE_DESCRIPTION_MAX = 1500;
+
+export function validateAnalysisImages(images: readonly { size: number; type: string }[]): string | null {
+  if (images.length === 0) return "Ajoutez au moins une photo ou une vidéo.";
+  if (images.length > MAX_ANALYSIS_IMAGES) return "Trop d’images à analyser.";
+  for (const image of images) {
+    if (image.type !== "image/jpeg" || image.size <= 0 || image.size > MAX_ANALYSIS_IMAGE_BYTES) return "Image à analyser invalide.";
+  }
+  return null;
+}
+
+export function parseDamageForm(d: unknown) {
+  if (!(d instanceof FormData)) throw new Error("Formulaire invalide.");
+  const entries = d.getAll("images");
+  if (entries.some((p) => !(p instanceof File))) throw new Error("Image invalide.");
+  const images = entries.filter((p): p is File => p instanceof File);
+  const error = validateAnalysisImages(images);
+  if (error) throw new Error(error);
+  const fields = damageFieldsSchema.parse({ vehicle: d.get("vehicle") ?? "", trap: d.get("trap") ?? "" });
+  return { ...fields, images };
+}
+
 export function validateVideos(videos: readonly { size: number; type: string }[]): string | null {
   if (videos.length > MAX_VIDEOS) return "Vous pouvez joindre 2 vidéos maximum.";
   for (const video of videos) {
@@ -69,6 +96,11 @@ export function parseDevisForm(d: unknown) {
 // eslint-disable-next-line no-control-regex
 const NO_CONTROL = /^[^\u0000-\u001f\u007f]*$/;
 
+const damageFieldsSchema = z.object({
+  vehicle: z.string().trim().max(100).regex(NO_CONTROL),
+  trap: z.string().max(200),
+});
+
 export const devisSchema = z.object({
   id: z.uuid(),
   fullName: z
@@ -90,6 +122,8 @@ export const devisSchema = z.object({
     .max(2000, "2000 caractères maximum."),
   vehicle: z.string().trim().max(100, "100 caractères maximum.").regex(NO_CONTROL),
   registration: z.string().trim().max(20, "20 caractères maximum.").regex(NO_CONTROL),
+  // Drafted by a model from the customer's photos and videos, then reviewed by the customer.
+  damageDescription: z.string().trim().max(DAMAGE_DESCRIPTION_MAX, "1500 caractères maximum."),
   // Hidden field a person leaves empty.
   trap: z.string().max(200),
 });
@@ -110,5 +144,12 @@ export function buildDevisText(d: DevisInput): string {
   if (d.vehicle) lines.push(`Marque et modèle : ${d.vehicle}`);
   if (d.registration) lines.push(`Immatriculation : ${d.registration}`);
   lines.push("", "Description de la demande :", d.description);
+  if (d.damageDescription) {
+    lines.push(
+      "",
+      "Description des dommages (rédigée automatiquement d’après les photos et vidéos, relue par le client) :",
+      d.damageDescription,
+    );
+  }
   return lines.join("\n");
 }

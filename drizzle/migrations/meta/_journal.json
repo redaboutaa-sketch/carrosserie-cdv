@@ -29,6 +29,13 @@
       "when": 1797687545979,
       "tag": "0003_add_private_quote_videos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797688283211,
+      "tag": "0004_add_quote_damage_description",
+      "breakpoints": true
     }
   ]
 }

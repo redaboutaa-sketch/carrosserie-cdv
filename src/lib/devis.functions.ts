@@ -1,7 +1,22 @@
 import { createServerFn } from "@tanstack/react-start";
 import { notifyOwner } from "@lovable.dev/email-js";
 
-import { buildDevisSubject, buildDevisText, matchesPhotoType, matchesVideoType, parseDevisForm } from "./devis";
+import { draftDamageDescription, type DamageDraft } from "./damage.server";
+import { buildDevisSubject, buildDevisText, matchesPhotoType, matchesVideoType, parseDamageForm, parseDevisForm } from "./devis";
+
+// Drafts a damage description from reduced copies of the customer's photos and video frames.
+// Nothing is stored here: the customer reviews the text, then sends it with the quote request.
+export const describeDamage = createServerFn({ method: "POST" })
+  .inputValidator(parseDamageForm)
+  .handler(async ({ data }): Promise<DamageDraft> => {
+    if (data.trap.length > 0) return { ok: false, reason: "unavailable" };
+    for (const image of data.images) {
+      if (!matchesPhotoType(new Uint8Array(await image.slice(0, 12).arrayBuffer()), "image/jpeg")) {
+        return { ok: false, reason: "unavailable" };
+      }
+    }
+    return draftDamageDescription(data.images, data.vehicle);
+  });
 
 // Stores the quote request, then e-mails it. `ok` is true only when the e-mail
 // service accepted the message (or the same request was already sent).
@@ -18,6 +33,7 @@ export const submitDevis = createServerFn({ method: "POST" })
       description: data.description,
       vehicle: data.vehicle || null,
       registration: data.registration || null,
+      damage_description: data.damageDescription || null,
     };
 
     // Check the real file signature, not only the browser's declared MIME type.
