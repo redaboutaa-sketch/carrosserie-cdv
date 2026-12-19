@@ -1,12 +1,13 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { PRESTATIONS, devisSchema } from "@/lib/devis";
+import { PRESTATIONS, PHOTO_TYPES, devisSchema, validatePhotos } from "@/lib/devis";
 import { submitDevis } from "@/lib/devis.functions";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,10 @@ const fieldClass = "h-11 bg-background text-base md:text-base";
 
 export function DevisForm() {
   const send = useServerFn(submitDevis);
+  const mutation = useMutation({ mutationFn: send });
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState<Fields>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
@@ -47,6 +52,8 @@ export function DevisForm() {
     if (busy.current) return;
     requestId.current ??= crypto.randomUUID();
     const parsed = devisSchema.safeParse({ id: requestId.current, ...values });
+    const invalidPhotos = validatePhotos(photos);
+    setPhotoError(invalidPhotos);
     if (!parsed.success) {
       const next: Partial<Record<FieldName, string>> = {};
       for (const issue of parsed.error.issues) {
@@ -57,14 +64,20 @@ export function DevisForm() {
       setStatus("idle");
       return;
     }
+    if (invalidPhotos) return;
     setErrors({});
     busy.current = true;
     setStatus("sending");
     try {
-      const result = await send({ data: parsed.data });
+      const payload = new FormData();
+      for (const [key, value] of Object.entries(parsed.data)) payload.set(key, value);
+      for (const photo of photos) payload.append("photos", photo);
+      const result = await mutation.mutateAsync({ data: payload });
       if (result.ok) {
         requestId.current = null;
         setValues(EMPTY);
+        setPhotos([]);
+        if (photoInput.current) photoInput.current.value = "";
         setStatus("sent");
       } else {
         setStatus("failed");
@@ -200,6 +213,50 @@ export function DevisForm() {
           />
           {err("description")}
         </div>
+      </div>
+
+      <div>
+        <Label htmlFor="photos">Photos du véhicule (facultatif)</Label>
+        <p id="photos-aide" className="mt-2 text-sm text-muted-foreground">
+          Jusqu’à 5 photos, 5 Mo par photo. Formats JPG, PNG ou WebP.
+          Les photos restent privées et accompagnent votre demande.
+        </p>
+        <Input
+          ref={photoInput}
+          id="photos"
+          type="file"
+          accept={PHOTO_TYPES.join(",")}
+          multiple
+          disabled={status === "sending"}
+          aria-describedby={photoError ? "photos-aide photos-erreur" : "photos-aide"}
+          aria-invalid={!!photoError}
+          className="mt-3 h-auto min-h-11 cursor-pointer bg-background py-3 text-sm"
+          onChange={(e) => {
+            const next = [...photos, ...Array.from(e.target.files ?? [])];
+            const error = validatePhotos(next);
+            setPhotoError(error);
+            if (!error) {
+              setPhotos(next);
+              if (status === "sent") setStatus("idle");
+            }
+            e.target.value = "";
+          }}
+        />
+        {photoError ? <p id="photos-erreur" role="alert" className="mt-2 text-sm text-destructive">{photoError}</p> : null}
+        {photos.length > 0 ? (
+          <ul aria-label="Photos sélectionnées" className="mt-3 space-y-2">
+            {photos.map((photo, index) => (
+              <li key={`${photo.name}-${index}`} className="flex items-center gap-3 rounded-md border border-border p-3">
+                <span className="min-w-0 flex-1 break-all text-sm">{photo.name} <span className="text-muted-foreground">({(photo.size / 1024 / 1024).toFixed(1)} Mo)</span></span>
+                <Button type="button" variant="outline" size="sm" disabled={status === "sending"}
+                  aria-label={`Retirer ${photo.name}`}
+                  onClick={() => { setPhotos((current) => current.filter((_, i) => i !== index)); setPhotoError(null); }}>
+                  Retirer
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
 
       {/* Hidden from people; bots that fill it are stored but never e-mailed. */}

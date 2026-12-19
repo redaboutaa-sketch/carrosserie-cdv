@@ -37,3 +37,4 @@ use the editor.
 - The client sends one request id per form fill and reuses it on retry. Why: a repeat or double click must not create a second request or e-mail.
 - Semantic color tokens only (`src/styles.css`); headings use `--font-display`. Why: single dark theme (black, white, vivid blue, taupe).
 - The home page uses compact service and footer presentations; other pages keep detailed versions. Why: reproduce the supplied mockup without removing useful information elsewhere.
+- Quote photos use a private Storage bucket, server-side file validation and expiring email links; no public access policies. Why: vehicle photos must remain confidential.

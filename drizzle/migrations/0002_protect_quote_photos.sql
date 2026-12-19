@@ -1,0 +1,1 @@
+CREATE POLICY "Keep quote photos server-only" ON storage.objects AS RESTRICTIVE FOR ALL TO anon, authenticated USING (bucket_id <> 'devis-photos') WITH CHECK (bucket_id <> 'devis-photos');

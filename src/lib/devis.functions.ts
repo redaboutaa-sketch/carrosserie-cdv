@@ -1,12 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { notifyOwner } from "@lovable.dev/email-js";
 
-import { buildDevisSubject, buildDevisText, devisSchema } from "./devis";
+import { buildDevisSubject, buildDevisText, matchesPhotoType, parseDevisForm } from "./devis";
 
 // Stores the quote request, then e-mails it. `ok` is true only when the e-mail
 // service accepted the message (or the same request was already sent).
 export const submitDevis = createServerFn({ method: "POST" })
-  .inputValidator((d) => devisSchema.parse(d))
+  .inputValidator(parseDevisForm)
   .handler(async ({ data }): Promise<{ ok: boolean }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const spam = data.trap.length > 0;
@@ -20,7 +20,10 @@ export const submitDevis = createServerFn({ method: "POST" })
       registration: data.registration || null,
     };
 
-    let isRetry = false;
+    // Check the real file signature, not only the browser's declared MIME type.
+    for (const photo of data.photos) {
+      if (!matchesPhotoType(new Uint8Array(await photo.slice(0, 12).arrayBuffer()), photo.type)) return { ok: false };
+    }
     const { error } = await supabaseAdmin
       .from("quote_requests")
       .insert({ id: data.id, flagged_spam: spam, ...row });
@@ -37,20 +40,36 @@ export const submitDevis = createServerFn({ method: "POST" })
         .maybeSingle();
       if (!existing.data) return { ok: false };
       if (existing.data.email_sent || existing.data.flagged_spam) return { ok: true };
-      await supabaseAdmin.from("quote_requests").update(row).eq("id", data.id);
-      isRetry = true;
+      const updated = await supabaseAdmin.from("quote_requests").update(row).eq("id", data.id);
+      if (updated.error) return { ok: false };
     }
 
     if (spam) return { ok: true }; // a bot: stored, not e-mailed
 
+    const paths: string[] = [];
+    for (const [index, photo] of data.photos.entries()) {
+      const extension = photo.type === "image/jpeg" ? "jpg" : photo.type === "image/png" ? "png" : "webp";
+      const path = `${data.id}/${index}.${extension}`;
+      const upload = await supabaseAdmin.storage.from("devis-photos").upload(path, photo, { contentType: photo.type, upsert: true });
+      if (upload.error) return { ok: false };
+      paths.push(path);
+    }
+    const saved = await supabaseAdmin.from("quote_requests").update({ photo_paths: paths }).eq("id", data.id);
+    if (saved.error) return { ok: false };
+    const photoLines: string[] = [];
+    for (const [index, path] of paths.entries()) {
+      const link = await supabaseAdmin.storage.from("devis-photos").createSignedUrl(path, 7 * 24 * 60 * 60);
+      if (link.error || !link.data) return { ok: false };
+      photoLines.push(`Photo ${index + 1} : ${link.data.signedUrl}`);
+    }
+    const text = [buildDevisText(data), ...(photoLines.length ? ["", "Photos du véhicule (liens privés valables 7 jours) :", ...photoLines] : [])].join("\n");
     const result = await notifyOwner(
-      { subject: buildDevisSubject(data), text: buildDevisText(data), replyTo: data.email },
+      { subject: buildDevisSubject(data), text, replyTo: data.email },
       {
         apiKey: process.env["LOVABLE_API_KEY"],
-        idempotencyKey: isRetry ? `devis-${data.id}-r${Date.now()}` : `devis-${data.id}`,
+        idempotencyKey: `devis-${data.id}`,
       },
     );
-    console.log("owner notification", JSON.stringify(result));
     if (!result.sent) return { ok: false };
 
     await supabaseAdmin.from("quote_requests").update({ email_sent: true }).eq("id", data.id);

@@ -24,6 +24,7 @@ export type Database = {
           full_name: string
           id: string
           phone: string
+          photo_paths: string[]
           registration: string | null
           service: string
           vehicle: string | null
@@ -38,6 +39,7 @@ export type Database = {
           full_name: string
           id?: string
           phone: string
+          photo_paths?: string[]
           registration?: string | null
           service: string
           vehicle?: string | null
@@ -51,6 +53,7 @@ export type Database = {
           full_name?: string
           id?: string
           phone?: string
+          photo_paths?: string[]
           registration?: string | null
           service?: string
           vehicle?: string | null

@@ -1,0 +1,1 @@
+ALTER TABLE public.quote_requests ADD COLUMN photo_paths text[] NOT NULL DEFAULT '{}';

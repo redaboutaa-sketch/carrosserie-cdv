@@ -2,6 +2,39 @@ import { z } from "zod";
 
 export const PRESTATIONS = ["Carrosserie", "Mécanique", "Service rapide", "Pare-brise", "Autre"] as const;
 
+export const MAX_PHOTOS = 5;
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+export function validatePhotos(photos: readonly { size: number; type: string }[]): string | null {
+  if (photos.length > MAX_PHOTOS) return "Vous pouvez joindre 5 photos maximum.";
+  for (const photo of photos) {
+    if (!PHOTO_TYPES.some((type) => type === photo.type)) return "Choisissez des photos JPG, PNG ou WebP.";
+    if (photo.size <= 0 || photo.size > MAX_PHOTO_BYTES) return "Chaque photo doit faire entre 1 octet et 5 Mo.";
+  }
+  return null;
+}
+
+export function matchesPhotoType(bytes: Uint8Array, type: string): boolean {
+  if (type === "image/jpeg") return bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+  if (type === "image/png") return [137, 80, 78, 71, 13, 10, 26, 10].every((value, i) => bytes[i] === value);
+  if (type === "image/webp") {
+    return [82, 73, 70, 70].every((value, i) => bytes[i] === value)
+      && [87, 69, 66, 80].every((value, i) => bytes[i + 8] === value);
+  }
+  return false;
+}
+
+export function parseDevisForm(d: unknown) {
+  if (!(d instanceof FormData)) throw new Error("Formulaire invalide.");
+  const fields = devisSchema.parse(Object.fromEntries(d.entries()));
+  const photos = d.getAll("photos").filter((p): p is File => p instanceof File && p.name !== "");
+  if (d.getAll("photos").some((p) => !(p instanceof File))) throw new Error("Photo invalide.");
+  const error = validatePhotos(photos);
+  if (error) throw new Error(error);
+  return { ...fields, photos };
+}
+
 // Single-line text: no line breaks or control characters (these values go into an e-mail subject).
 // eslint-disable-next-line no-control-regex
 const NO_CONTROL = /^[^\u0000-\u001f\u007f]*$/;
