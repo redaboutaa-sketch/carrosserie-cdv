@@ -28,6 +28,7 @@ export type Database = {
           registration: string | null
           service: string
           vehicle: string | null
+          video_paths: string[]
         }
         ComputedFields: never
         Insert: {
@@ -43,6 +44,7 @@ export type Database = {
           registration?: string | null
           service: string
           vehicle?: string | null
+          video_paths?: string[]
         }
         Update: {
           created_at?: string
@@ -57,6 +59,7 @@ export type Database = {
           registration?: string | null
           service?: string
           vehicle?: string | null
+          video_paths?: string[]
         }
         Relationships: []
       }

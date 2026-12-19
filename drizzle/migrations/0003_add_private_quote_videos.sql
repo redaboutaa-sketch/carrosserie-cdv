@@ -1,0 +1,2 @@
+ALTER TABLE public.quote_requests ADD COLUMN video_paths text[] NOT NULL DEFAULT '{}';
+CREATE POLICY "Keep quote videos private" ON storage.objects AS RESTRICTIVE FOR ALL TO anon, authenticated USING (bucket_id <> 'devis-videos') WITH CHECK (bucket_id <> 'devis-videos');

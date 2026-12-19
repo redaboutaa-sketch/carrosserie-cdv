@@ -5,3 +5,4 @@
 - [x] Reproduire la maquette reçue et vérifier les affichages ordinateur et téléphone
 - [ ] E-mail direct vers contact.carrosserie.cdv@gmail.com : en attente d'un nom de domaine vérifié
 - [x] Ajouter les photos privées aux devis et vérifier leur envoi
+- [x] Ajouter les vidéos privées aux devis (2 fichiers MP4/MOV, 20 Mo chacun) et vérifier la sélection et l’envoi

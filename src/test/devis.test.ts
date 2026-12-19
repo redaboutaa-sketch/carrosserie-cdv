@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDevisSubject, buildDevisText, devisSchema, validatePhotos, matchesPhotoType, MAX_PHOTO_BYTES } from "@/lib/devis";
+import { buildDevisSubject, buildDevisText, devisSchema, validatePhotos, matchesPhotoType, MAX_PHOTO_BYTES, validateVideos, MAX_VIDEO_BYTES, matchesVideoType, parseDevisForm } from "@/lib/devis";
 
 const valid = {
   id: "3f0c8a52-6d0b-4c1e-9a55-2f1f6f0f9b11",
@@ -15,6 +15,46 @@ const valid = {
 };
 
 describe("demande de devis", () => {
+  it("permet un devis sans vidéos", () => {
+    expect(validateVideos([])).toBeNull();
+  });
+
+  it("accepte deux vidéos MP4 ou MOV de 20 Mo chacune", () => {
+    expect(validateVideos([{ type: "video/mp4", size: MAX_VIDEO_BYTES }, { type: "video/quicktime", size: MAX_VIDEO_BYTES }])).toBeNull();
+  });
+
+  it("refuse une troisième vidéo", () => {
+    expect(validateVideos(Array.from({ length: 3 }, () => ({ type: "video/mp4", size: 100 })))).toBe("Vous pouvez joindre 2 vidéos maximum.");
+  });
+
+  it("refuse les vidéos vides ou dépassant 20 Mo", () => {
+    expect(validateVideos([{ type: "video/mp4", size: 0 }])).not.toBeNull();
+    expect(validateVideos([{ type: "video/mp4", size: MAX_VIDEO_BYTES + 1 }])).not.toBeNull();
+  });
+
+  it("refuse les formats vidéo autres que MP4 et MOV", () => {
+    expect(validateVideos([{ type: "video/webm", size: 100 }])).not.toBeNull();
+    expect(validateVideos([{ type: "application/pdf", size: 100 }])).not.toBeNull();
+  });
+
+  it("contrôle les signatures MP4 et MOV et refuse les fichiers déguisés", () => {
+    const header = (brand: string) => new Uint8Array([0, 0, 0, 20, ...Array.from(`ftyp${brand}`, (c) => c.charCodeAt(0)), 0, 0, 0, 0, ...Array.from(brand, (c) => c.charCodeAt(0))]);
+    expect(matchesVideoType(header("isom"), "video/mp4")).toBe(true);
+    expect(matchesVideoType(header("qt  "), "video/quicktime")).toBe(true);
+    expect(matchesVideoType(header("qt  "), "video/mp4")).toBe(false);
+    expect(matchesVideoType(header("isom"), "video/quicktime")).toBe(false);
+    expect(matchesVideoType(header("avif"), "video/mp4")).toBe(false);
+    expect(matchesVideoType(new Uint8Array([60, 115, 118, 103]), "video/mp4")).toBe(false);
+  });
+
+  it("valide les limites vidéo aussi lors de la réception du formulaire", () => {
+    const data = new FormData();
+    for (const [key, value] of Object.entries(valid)) data.set(key, value);
+    expect(parseDevisForm(data).videos).toEqual([]);
+    data.append("videos", "pas un fichier");
+    expect(() => parseDevisForm(data)).toThrow("Vidéo invalide.");
+  });
+
   it("permet un devis sans photos", () => {
     expect(validatePhotos([])).toBeNull();
   });

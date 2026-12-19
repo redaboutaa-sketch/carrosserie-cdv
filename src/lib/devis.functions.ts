@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { notifyOwner } from "@lovable.dev/email-js";
 
-import { buildDevisSubject, buildDevisText, matchesPhotoType, parseDevisForm } from "./devis";
+import { buildDevisSubject, buildDevisText, matchesPhotoType, matchesVideoType, parseDevisForm } from "./devis";
 
 // Stores the quote request, then e-mails it. `ok` is true only when the e-mail
 // service accepted the message (or the same request was already sent).
@@ -23,6 +23,9 @@ export const submitDevis = createServerFn({ method: "POST" })
     // Check the real file signature, not only the browser's declared MIME type.
     for (const photo of data.photos) {
       if (!matchesPhotoType(new Uint8Array(await photo.slice(0, 12).arrayBuffer()), photo.type)) return { ok: false };
+    }
+    for (const video of data.videos) {
+      if (!matchesVideoType(new Uint8Array(await video.slice(0, 64).arrayBuffer()), video.type)) return { ok: false };
     }
     const { error } = await supabaseAdmin
       .from("quote_requests")
@@ -62,7 +65,22 @@ export const submitDevis = createServerFn({ method: "POST" })
       if (link.error || !link.data) return { ok: false };
       photoLines.push(`Photo ${index + 1} : ${link.data.signedUrl}`);
     }
-    const text = [buildDevisText(data), ...(photoLines.length ? ["", "Photos du véhicule (liens privés valables 7 jours) :", ...photoLines] : [])].join("\n");
+    const videoPaths: string[] = [];
+    for (const [index, video] of data.videos.entries()) {
+      const path = `${data.id}/${index}.${video.type === "video/mp4" ? "mp4" : "mov"}`;
+      const upload = await supabaseAdmin.storage.from("devis-videos").upload(path, video, { contentType: video.type, upsert: true });
+      if (upload.error) return { ok: false };
+      videoPaths.push(path);
+    }
+    const savedVideos = await supabaseAdmin.from("quote_requests").update({ video_paths: videoPaths }).eq("id", data.id);
+    if (savedVideos.error) return { ok: false };
+    const videoLines: string[] = [];
+    for (const [index, path] of videoPaths.entries()) {
+      const link = await supabaseAdmin.storage.from("devis-videos").createSignedUrl(path, 7 * 24 * 60 * 60);
+      if (link.error || !link.data) return { ok: false };
+      videoLines.push(`Vidéo ${index + 1} : ${link.data.signedUrl}`);
+    }
+    const text = [buildDevisText(data), ...(photoLines.length ? ["", "Photos du véhicule (liens privés valables 7 jours) :", ...photoLines] : []), ...(videoLines.length ? ["", "Vidéos du véhicule (liens privés valables 7 jours) :", ...videoLines] : [])].join("\n");
     const result = await notifyOwner(
       { subject: buildDevisSubject(data), text, replyTo: data.email },
       {

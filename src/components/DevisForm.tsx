@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { PRESTATIONS, PHOTO_TYPES, devisSchema, validatePhotos } from "@/lib/devis";
+import { PRESTATIONS, PHOTO_TYPES, VIDEO_TYPES, devisSchema, validatePhotos, validateVideos } from "@/lib/devis";
 import { submitDevis } from "@/lib/devis.functions";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +35,9 @@ export function DevisForm() {
   const [photos, setPhotos] = useState<File[]>([]);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
+  const [videos, setVideos] = useState<File[]>([]);
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const videoInput = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState<Fields>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
@@ -54,6 +57,8 @@ export function DevisForm() {
     const parsed = devisSchema.safeParse({ id: requestId.current, ...values });
     const invalidPhotos = validatePhotos(photos);
     setPhotoError(invalidPhotos);
+    const invalidVideos = validateVideos(videos);
+    setVideoError(invalidVideos);
     if (!parsed.success) {
       const next: Partial<Record<FieldName, string>> = {};
       for (const issue of parsed.error.issues) {
@@ -64,7 +69,7 @@ export function DevisForm() {
       setStatus("idle");
       return;
     }
-    if (invalidPhotos) return;
+    if (invalidPhotos || invalidVideos) return;
     setErrors({});
     busy.current = true;
     setStatus("sending");
@@ -72,12 +77,16 @@ export function DevisForm() {
       const payload = new FormData();
       for (const [key, value] of Object.entries(parsed.data)) payload.set(key, value);
       for (const photo of photos) payload.append("photos", photo);
+      for (const video of videos) payload.append("videos", video);
       const result = await mutation.mutateAsync({ data: payload });
       if (result.ok) {
         requestId.current = null;
         setValues(EMPTY);
         setPhotos([]);
         if (photoInput.current) photoInput.current.value = "";
+        setVideos([]);
+        setVideoError(null);
+        if (videoInput.current) videoInput.current.value = "";
         setStatus("sent");
       } else {
         setStatus("failed");
@@ -251,6 +260,51 @@ export function DevisForm() {
                 <Button type="button" variant="outline" size="sm" disabled={status === "sending"}
                   aria-label={`Retirer ${photo.name}`}
                   onClick={() => { setPhotos((current) => current.filter((_, i) => i !== index)); setPhotoError(null); }}>
+                  Retirer
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
+      <div>
+        <Label htmlFor="videos">Vidéos du véhicule (facultatif)</Label>
+        <p id="videos-aide" className="mt-2 text-sm text-muted-foreground">
+          Jusqu’à 2 vidéos, 20 Mo par vidéo. Formats MP4 ou MOV.
+          Les vidéos restent privées et accompagnent votre demande par des liens valables 7 jours.
+          L’envoi peut prendre plus de temps selon votre connexion.
+        </p>
+        <Input
+          ref={videoInput}
+          id="videos"
+          type="file"
+          accept={`${VIDEO_TYPES.join(",")},.mp4,.mov`}
+          multiple
+          disabled={status === "sending"}
+          aria-describedby={videoError ? "videos-aide videos-erreur" : "videos-aide"}
+          aria-invalid={!!videoError}
+          className="mt-3 h-auto min-h-11 cursor-pointer bg-background py-3 text-sm"
+          onChange={(e) => {
+            const next = [...videos, ...Array.from(e.target.files ?? [])];
+            const error = validateVideos(next);
+            setVideoError(error);
+            if (!error) {
+              setVideos(next);
+              if (status === "sent") setStatus("idle");
+            }
+            e.target.value = "";
+          }}
+        />
+        {videoError ? <p id="videos-erreur" role="alert" className="mt-2 text-sm text-destructive">{videoError}</p> : null}
+        {videos.length > 0 ? (
+          <ul aria-label="Vidéos sélectionnées" className="mt-3 space-y-2">
+            {videos.map((video, index) => (
+              <li key={`${video.name}-${index}`} className="flex items-center gap-3 rounded-md border border-border p-3">
+                <span className="min-w-0 flex-1 break-all text-sm">{video.name} <span className="text-muted-foreground">({(video.size / 1024 / 1024).toFixed(1)} Mo)</span></span>
+                <Button type="button" variant="outline" size="sm" disabled={status === "sending"}
+                  aria-label={`Retirer ${video.name}`}
+                  onClick={() => { setVideos((current) => current.filter((_, i) => i !== index)); setVideoError(null); }}>
                   Retirer
                 </Button>
               </li>
