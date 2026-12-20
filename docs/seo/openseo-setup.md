@@ -15,6 +15,8 @@
 | OpenRouter, Google OAuth (GSC/GA4), Maps, Context | Non configurés |
 | Mémoire | ≈ 0,5 Gio au repos (runtime plafonné à 2 Gio) ; le VPS disposait de ≈ 8 Gio disponibles |
 | MCP Claude Code | **Configuré et testé** (portée utilisateur, serveur `openseo`) |
+| Sauvegardes | Première sauvegarde le 2026-12-20 (`/opt/open-seo/backups/2026-12-20`, 18 Mo, 700) ; planifiée chaque dimanche 03:20 (`/etc/cron.d/openseo-backup`, 4 conservées). Persistance vérifiée après redémarrage |
+| Contrôle sécurité (2026-12-20) | port 3091 lié à 127.0.0.1 seulement (injoignable depuis l'IP publique) ; `ADMIN_CREDENTIALS.txt`, `MCP_API_KEY`, `.env` en 600 et non servis en HTTP (404) ; inscription fermée (403) ; MCP sans clé ou clé invalide → 401 |
 
 Accès à l'interface depuis un poste : `ssh -L 3091:127.0.0.1:3091 root@76.13.44.177`, puis http://localhost:3091.
 
