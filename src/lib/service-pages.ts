@@ -10,6 +10,8 @@ export type ServicePage = {
   slug: string;
   /** Short name for links and breadcrumbs. */
   name: string;
+  /** One sentence for the home page summary. */
+  summary: string;
   /** schema.org Service.serviceType */
   serviceType: string;
   title: string;
@@ -49,6 +51,7 @@ export const SERVICE_PAGES: readonly ServicePage[] = [
   {
     slug: "carrosserie",
     name: "Réparation carrosserie",
+    summary: "Éléments enfoncés ou rayés après un choc, un accrochage ou un accident.",
     serviceType: "Réparation de carrosserie automobile",
     title: "Réparation carrosserie à Vendeville après un accident",
     description:
@@ -95,6 +98,7 @@ export const SERVICE_PAGES: readonly ServicePage[] = [
   {
     slug: "peinture-automobile",
     name: "Peinture automobile",
+    summary: "Reprise de peinture après réparation, rayures et éclats.",
     serviceType: "Peinture automobile",
     title: "Peinture automobile à Vendeville – Carrosserie de Vendeville",
     description:
@@ -136,6 +140,7 @@ export const SERVICE_PAGES: readonly ServicePage[] = [
   {
     slug: "debosselage",
     name: "Débosselage",
+    summary: "Portière, aile, capot ou toit enfoncé remis en forme.",
     serviceType: "Débosselage automobile",
     title: "Débosselage à Vendeville – Carrosserie de Vendeville",
     description:
@@ -180,6 +185,7 @@ export const SERVICE_PAGES: readonly ServicePage[] = [
   {
     slug: "pare-chocs",
     name: "Pare-chocs",
+    summary: "Pare-chocs fissuré, déformé ou arraché : réparé ou remplacé.",
     serviceType: "Réparation et remplacement de pare-chocs",
     title: "Réparation de pare-chocs à Vendeville",
     description:
@@ -221,6 +227,7 @@ export const SERVICE_PAGES: readonly ServicePage[] = [
   {
     slug: "pare-brise",
     name: "Pare-brise",
+    summary: "Remplacement du pare-brise fissuré ou impacté.",
     serviceType: "Remplacement de pare-brise",
     title: "Remplacement de pare-brise à Vendeville",
     description:

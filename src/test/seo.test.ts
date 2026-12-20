@@ -18,13 +18,13 @@ describe("SEO files in public/", () => {
   it.each(Object.keys(SEO_FILES))(
     "%s matches its generator (run bun scripts/generate-seo-files.ts)",
     (name) => {
-      expect(publicFile(name)).toBe(SEO_FILES[name]());
+      expect(publicFile(name)).toBe(SEO_FILES[name]?.());
     },
   );
 
   it("lists every indexable page in the sitemap, with absolute canonical URLs only", () => {
     const sitemap = publicFile("sitemap.xml");
-    const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+    const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1] ?? "");
     expect(locs).toEqual(
       indexablePaths(SERVICE_PAGES).map((p) => (p === "/" ? `${SITE.url}/` : SITE.url + p)),
     );
@@ -83,7 +83,7 @@ describe("Head tags", () => {
     const b = businessJsonLd();
     expect(b["@type"]).toBe("AutoBodyShop");
     expect(b["@id"]).toBe("https://carrosserie-cdv.fr/#entreprise");
-    expect(b.telephone).toBe(SITE.phoneE164);
+    expect(b["telephone"]).toBe(SITE.phoneE164);
     expect(b).not.toHaveProperty("aggregateRating");
     expect(b).not.toHaveProperty("review");
   });
