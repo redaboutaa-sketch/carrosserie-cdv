@@ -35,6 +35,7 @@ use the editor.
 - The quote form's schema and e-mail text live in `src/lib/devis.ts`, shared by the form and `submitDevis`. Why: client and server validate identically.
 - `submitDevis` stores the request first, then e-mails; it returns `ok: true` only when the e-mail service accepted the message. Why: the owner requires the success message to mean a real send.
 - Quote e-mails go through `sendDevisEmail` (`src/lib/email.server.ts`): Brevo's transactional API when `BREVO_API_KEY` is set (self-hosted production, sender `DEVIS_EMAIL_FROM`, recipient `DEVIS_EMAIL_TO` or `SITE.email`), Lovable's `notifyOwner` otherwise. Why: the production VPS has no `LOVABLE_API_KEY`; the Lovable-hosted app keeps working unchanged.
+- E-mailed photo/video links pass through `publicStorageUrl` (`src/lib/storage-url.server.ts`): with `SUPABASE_PUBLIC_URL` set, the private `SUPABASE_URL` origin is replaced by the public one. Why: the self-hosted server reaches Supabase on an internal address that the garage cannot open.
 - The client sends one request id per form fill and reuses it on retry. Why: a repeat or double click must not create a second request or e-mail.
 - Semantic color tokens only (`src/styles.css`); headings use `--font-display`. Why: single dark theme (black, white, vivid blue, taupe).
 - The home page uses compact service and footer presentations; other pages keep detailed versions. Why: reproduce the supplied mockup without removing useful information elsewhere.
