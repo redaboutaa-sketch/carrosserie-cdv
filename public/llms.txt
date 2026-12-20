@@ -1,0 +1,28 @@
+# Carrosserie de Vendeville
+
+> Garage de carrosserie automobile situé 21 rue de Faches, 59175 Vendeville, au sud de Lille (Nord). Réparation de carrosserie après choc ou accident, peinture, débosselage, pare-chocs, remplacement de pare-brise, mécanique et entretien rapide.
+
+Coordonnées : 21 rue de Faches, 59175 Vendeville · Téléphone 06 87 09 40 03 · contact.carrosserie.cdv@gmail.com. Horaires : Du lundi au vendredi de 8 h à 18 h.
+Assurance : Franchise remboursée et sans avance de frais, sous conditions. Nous travaillons avec toutes les compagnies d’assurance.
+
+## Présentation
+
+- [Accueil](https://carrosserie-cdv.fr/): présentation de l'atelier et de ses prestations
+- [Contact et horaires](https://carrosserie-cdv.fr/contact): adresse, horaires, téléphone, accès
+- [Demander un devis](https://carrosserie-cdv.fr/devis): formulaire de devis en ligne, photos et vidéos acceptées
+
+## Prestations
+
+- [Toutes les prestations](https://carrosserie-cdv.fr/prestations)
+- [Réparation carrosserie](https://carrosserie-cdv.fr/prestations/carrosserie): Réparation de carrosserie après un choc, un accrochage ou un accident à Vendeville : débosselage, peinture, pare-chocs. Devis en ligne avec photos.
+- [Peinture automobile](https://carrosserie-cdv.fr/prestations/peinture-automobile): Peinture automobile à Vendeville : reprise de peinture après réparation, rayures, éléments abîmés. Demandez votre devis en ligne avec photos.
+- [Débosselage](https://carrosserie-cdv.fr/prestations/debosselage): Débosselage automobile à Vendeville : portière, aile, capot ou toit enfoncé après un choc. Envoyez des photos pour votre devis.
+- [Pare-chocs](https://carrosserie-cdv.fr/prestations/pare-chocs): Pare-chocs fissuré, déformé ou arraché ? Réparation ou remplacement de pare-chocs à Vendeville. Devis en ligne avec photos.
+- [Pare-brise](https://carrosserie-cdv.fr/prestations/pare-brise): Remplacement de pare-brise à Vendeville. Franchise remboursée et sans avance de frais, sous conditions. Toutes compagnies d’assurance.
+- Mécanique : Mécanique et réparations pour votre véhicule. (présenté sur la page Prestations)
+- Service rapide : Entretien rapide de votre véhicule. (présenté sur la page Prestations)
+
+## Optional
+
+- [Questions fréquentes](https://carrosserie-cdv.fr/questions-frequentes): devis, accident, assurance, peinture et débosselage
+- [Version longue](https://carrosserie-cdv.fr/llms-full.txt): contenu détaillé des pages publiques
