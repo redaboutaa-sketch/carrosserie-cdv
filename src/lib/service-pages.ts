@@ -50,7 +50,7 @@ export const SERVICE_PAGES: readonly ServicePage[] = [
     slug: "carrosserie",
     name: "Réparation carrosserie",
     serviceType: "Réparation de carrosserie automobile",
-    title: "Réparation carrosserie à Vendeville, après accident ou sinistre",
+    title: "Réparation carrosserie à Vendeville après un accident",
     description:
       "Réparation de carrosserie après un choc, un accrochage ou un accident à Vendeville : débosselage, peinture, pare-chocs. Devis en ligne avec photos.",
     h1: "Réparation de carrosserie à Vendeville",
@@ -181,7 +181,7 @@ export const SERVICE_PAGES: readonly ServicePage[] = [
     slug: "pare-chocs",
     name: "Pare-chocs",
     serviceType: "Réparation et remplacement de pare-chocs",
-    title: "Réparation de pare-chocs à Vendeville – Carrosserie de Vendeville",
+    title: "Réparation de pare-chocs à Vendeville",
     description:
       "Pare-chocs fissuré, déformé ou arraché ? Réparation ou remplacement de pare-chocs à Vendeville. Devis en ligne avec photos.",
     h1: "Réparation et remplacement de pare-chocs à Vendeville",
@@ -222,7 +222,7 @@ export const SERVICE_PAGES: readonly ServicePage[] = [
     slug: "pare-brise",
     name: "Pare-brise",
     serviceType: "Remplacement de pare-brise",
-    title: "Remplacement de pare-brise à Vendeville – Carrosserie de Vendeville",
+    title: "Remplacement de pare-brise à Vendeville",
     description:
       "Remplacement de pare-brise à Vendeville. Franchise remboursée et sans avance de frais, sous conditions. Toutes compagnies d’assurance.",
     h1: "Remplacement de pare-brise à Vendeville",
