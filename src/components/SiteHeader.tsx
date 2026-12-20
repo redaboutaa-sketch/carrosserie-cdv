@@ -19,7 +19,7 @@ export function SiteHeader() {
     <header className="site-header sticky top-0 z-40 bg-background/95 backdrop-blur-sm">
       <div className="mx-auto flex h-24 max-w-7xl items-center justify-between gap-4 px-5 sm:px-10">
         <Link to="/" className="-ml-2 shrink-0" onClick={() => setOpen(false)}>
-          <Logo variant="full" />
+          <Logo variant="full" eager />
         </Link>
 
         <nav aria-label="Navigation principale" className="hidden items-center gap-10 lg:flex">

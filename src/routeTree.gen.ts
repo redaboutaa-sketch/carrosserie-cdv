@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DevisRouteImport } from './routes/devis'
 import { Route as PrestationsRouteImport } from './routes/prestations'
+import { Route as QuestionsFrequentesRouteImport } from './routes/questions-frequentes'
+import { Route as PrestationsSlugRouteImport } from './routes/prestations_.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +36,32 @@ const PrestationsRoute = PrestationsRouteImport.update({
   path: '/prestations',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QuestionsFrequentesRoute = QuestionsFrequentesRouteImport.update({
+  id: '/questions-frequentes',
+  path: '/questions-frequentes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrestationsSlugRoute = PrestationsSlugRouteImport.update({
+  id: '/prestations_/$slug',
+  path: '/prestations/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/contact': typeof ContactRoute
   '/devis': typeof DevisRoute
   '/prestations': typeof PrestationsRoute
+  '/questions-frequentes': typeof QuestionsFrequentesRoute
+  '/prestations/$slug': typeof PrestationsSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/contact': typeof ContactRoute
   '/devis': typeof DevisRoute
   '/prestations': typeof PrestationsRoute
+  '/questions-frequentes': typeof QuestionsFrequentesRoute
+  '/prestations/$slug': typeof PrestationsSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +69,34 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/devis': typeof DevisRoute
   '/prestations': typeof PrestationsRoute
+  '/questions-frequentes': typeof QuestionsFrequentesRoute
+  '/prestations_/$slug': typeof PrestationsSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/contact' | '/devis' | '/prestations'
+  fullPaths:
+    | '/'
+    | '/contact'
+    | '/devis'
+    | '/prestations'
+    | '/questions-frequentes'
+    | '/prestations/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/contact' | '/devis' | '/prestations'
-  id: '__root__' | '/' | '/contact' | '/devis' | '/prestations'
+  to:
+    | '/'
+    | '/contact'
+    | '/devis'
+    | '/prestations'
+    | '/questions-frequentes'
+    | '/prestations/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/contact'
+    | '/devis'
+    | '/prestations'
+    | '/questions-frequentes'
+    | '/prestations_/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +104,8 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   DevisRoute: typeof DevisRoute
   PrestationsRoute: typeof PrestationsRoute
+  QuestionsFrequentesRoute: typeof QuestionsFrequentesRoute
+  PrestationsSlugRoute: typeof PrestationsSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +138,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrestationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/questions-frequentes': {
+      id: '/questions-frequentes'
+      path: '/questions-frequentes'
+      fullPath: '/questions-frequentes'
+      preLoaderRoute: typeof QuestionsFrequentesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prestations_/$slug': {
+      id: '/prestations_/$slug'
+      path: '/prestations/$slug'
+      fullPath: '/prestations/$slug'
+      preLoaderRoute: typeof PrestationsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +160,8 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   DevisRoute: DevisRoute,
   PrestationsRoute: PrestationsRoute,
+  QuestionsFrequentesRoute: QuestionsFrequentesRoute,
+  PrestationsSlugRoute: PrestationsSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
