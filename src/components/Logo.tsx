@@ -20,6 +20,8 @@ export function Logo({ variant = "header", eager = false }: { variant?: "header"
           width={954}
           height={480}
           loading={eager ? "eager" : "lazy"}
+          // Never compete with the hero photo (the LCP element) for bandwidth.
+          fetchPriority="low"
           decoding="async"
           className="h-auto w-64 max-w-full"
         />
