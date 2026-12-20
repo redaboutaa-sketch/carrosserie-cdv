@@ -2,22 +2,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Phone } from "lucide-react";
 
 import { DevisForm } from "@/components/DevisForm";
+import { breadcrumbJsonLd, pageHead } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 
 const DESCRIPTION =
-  "Demandez un devis à la Carrosserie de Vendeville : carrosserie, mécanique, service rapide ou pare-brise.";
+  "Devis carrosserie, peinture, débosselage, pare-chocs, pare-brise ou mécanique à Vendeville. Formulaire en ligne, photos et vidéos acceptées.";
 
 export const Route = createFileRoute("/devis")({
-  head: () => ({
-    meta: [
-      { title: "Demander un devis – Carrosserie de Vendeville" },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "Demander un devis – Carrosserie de Vendeville" },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/devis",
+      title: "Demander un devis – Carrosserie de Vendeville",
+      description: DESCRIPTION,
+      jsonLd: [breadcrumbJsonLd([{ name: "Accueil", path: "/" }, { name: "Demander un devis", path: "/devis" }])],
+    }),
   component: Devis,
 });
 

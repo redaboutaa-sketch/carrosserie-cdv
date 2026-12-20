@@ -3,22 +3,20 @@ import { Phone } from "lucide-react";
 
 import { ContactDetails } from "@/components/ContactDetails";
 import { Button } from "@/components/ui/button";
+import { breadcrumbJsonLd, businessJsonLd, pageHead } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 
 const DESCRIPTION =
   "Carrosserie de Vendeville, 21 rue de Faches, 59175 Vendeville. Ouvert du lundi au vendredi de 8 h à 18 h. Tél. 06 87 09 40 03.";
 
 export const Route = createFileRoute("/contact")({
-  head: () => ({
-    meta: [
-      { title: "Contact et horaires – Carrosserie de Vendeville" },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "Contact et horaires – Carrosserie de Vendeville" },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/contact",
+      title: "Contact et horaires – Carrosserie de Vendeville",
+      description: DESCRIPTION,
+      jsonLd: [businessJsonLd(), breadcrumbJsonLd([{ name: "Accueil", path: "/" }, { name: "Contact", path: "/contact" }])],
+    }),
   component: Contact,
 });
 
@@ -47,6 +45,22 @@ function Contact() {
             </Button>
           </div>
         </div>
+      </div>
+      <div className="mt-12 max-w-3xl">
+        <h2 className="text-3xl font-bold">Accès à l’atelier</h2>
+        <p className="mt-3 text-muted-foreground">
+          L’atelier se trouve {SITE.street}, {SITE.city}, au sud de Lille, à proximité de Faches-Thumesnil,
+          Lesquin, Templemars, Seclin et Ronchin.{" "}
+          <a href={SITE.directionsUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-glow hover:underline">
+            Calculer l’itinéraire
+          </a>
+          .
+        </p>
+        <p className="mt-3 text-muted-foreground">
+          Pour préparer votre visite, consultez nos{" "}
+          <Link to="/prestations" className="font-semibold text-primary-glow hover:underline">prestations</Link> et les{" "}
+          <Link to="/questions-frequentes" className="font-semibold text-primary-glow hover:underline">questions fréquentes</Link>.
+        </p>
       </div>
     </section>
   );
