@@ -22,11 +22,11 @@ La route racine ne définit ni canonical, ni `og:url`, ni `og:image` : une page 
 |---|---|---|
 | `/` | Carrosserie de Vendeville – Votre carrossier à Vendeville | AutoBodyShop, WebSite |
 | `/prestations` | Prestations – Carrosserie de Vendeville | BreadcrumbList |
-| `/prestations/carrosserie` | Réparation carrosserie à Vendeville, après accident ou sinistre | Service, BreadcrumbList, FAQPage |
+| `/prestations/carrosserie` | Réparation carrosserie à Vendeville après un accident | Service, BreadcrumbList, FAQPage |
 | `/prestations/peinture-automobile` | Peinture automobile à Vendeville – … | Service, BreadcrumbList, FAQPage |
 | `/prestations/debosselage` | Débosselage à Vendeville – … | Service, BreadcrumbList, FAQPage |
-| `/prestations/pare-chocs` | Réparation de pare-chocs à Vendeville – … | Service, BreadcrumbList, FAQPage |
-| `/prestations/pare-brise` | Remplacement de pare-brise à Vendeville – … | Service, BreadcrumbList, FAQPage |
+| `/prestations/pare-chocs` | Réparation de pare-chocs à Vendeville | Service, BreadcrumbList, FAQPage |
+| `/prestations/pare-brise` | Remplacement de pare-brise à Vendeville | Service, BreadcrumbList, FAQPage |
 | `/questions-frequentes` | Questions fréquentes – Carrosserie de Vendeville | BreadcrumbList, FAQPage |
 | `/contact` | Contact et horaires – Carrosserie de Vendeville | AutoBodyShop, BreadcrumbList |
 | `/devis` | Demander un devis – Carrosserie de Vendeville | BreadcrumbList |
