@@ -63,7 +63,7 @@ Après modification de `runtime.env` ou `.env` : `docker compose up -d --no-deps
 
 `deploy.sh` : sauvegarde → récupération Git → assets → build + tests → **migrations additives** → bascule du seul service `web` → healthcheck → retour arrière automatique si KO.
 
-- Tant que les PR ne sont pas fusionnées dans `main` : `scripts/deploy.sh deploy/seo-geo` (branche locale = `feat/deepseek-damage` + PR #3 SEO `feature/seo-geo-openseo`, worktree `/root/work/cdv-deploy-seo`). **Ne plus déployer `feat/deepseek-damage` seul : cela retirerait les pages SEO.** `deploy.sh` refuse tout commit sans Brevo, Supabase autonome et DeepSeek.
+- Tant que la PR #4 n'est pas fusionnée dans `main` : `scripts/deploy.sh origin/integration/production` (branche poussée = production + phase 2 SEO/performance ; déployée le 2026-12-21, commit `ee97c6f`). **Ne plus déployer `deploy/seo-geo` ni `feat/deepseek-damage` : cela retirerait la phase 2 ou les pages SEO.** Après fusion de la PR #4, revenir au défaut `origin/main`. `deploy.sh` refuse tout commit sans Brevo, Supabase autonome et DeepSeek.
 - SEO : après modification de `src/lib/site.ts` ou `src/lib/service-pages.ts`, régénérer `public/robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt` avec `bun scripts/generate-seo-files.ts` (sinon les tests bloquent le build). Docs : `app/docs/seo/`.
 - Description IA des dommages : `DEEPSEEK_API_KEY` et `DEEPSEEK_MODEL` (défaut `deepseek-flash`, seul modèle DeepSeek acceptant les images) dans `runtime.env`, puis `docker compose up -d --no-deps web` et `scripts/test-deepseek.sh`.
 - Migrations (`app/drizzle/migrations`) : appliquées automatiquement si additives ; toute migration
