@@ -1,14 +1,6 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# Site vitrine de la Carrosserie de Vendeville : tout est public et indexable.
+# Les robots des moteurs de recherche et des assistants IA y sont autorisés.
 User-agent: *
 Allow: /
+
+Sitemap: https://carrosserie-cdv.fr/sitemap.xml

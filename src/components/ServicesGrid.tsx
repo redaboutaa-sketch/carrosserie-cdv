@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Car, Timer, Wrench } from "lucide-react";
 
 import { SERVICES, type ServiceKey } from "@/lib/site";
@@ -29,7 +30,9 @@ function ServiceIcon({ name }: { name: ServiceKey }) {
   return <WindshieldIcon className={cls} />;
 }
 
-export function ServicesGrid({ compact = false }: { compact?: boolean }) {
+// `headingLevel`: 3 under a section h2 (home), 2 directly under the page h1 (/prestations).
+export function ServicesGrid({ compact = false, headingLevel = 3 }: { compact?: boolean; headingLevel?: 2 | 3 }) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <ul className={compact ? "compact-services grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-4" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>
       {SERVICES.map((s) => (
@@ -38,7 +41,15 @@ export function ServicesGrid({ compact = false }: { compact?: boolean }) {
           className={compact ? "flex flex-col items-center text-center" : "rounded-lg border border-border bg-card p-6 transition-colors hover:border-primary/60"}
         >
           <ServiceIcon name={s.key} />
-          <h3 className={compact ? "mt-2 text-lg font-bold sm:text-2xl" : "mt-5 text-2xl font-bold"}>{s.title}</h3>
+          <Heading className={compact ? "mt-2 text-lg font-bold sm:text-2xl" : "mt-5 text-2xl font-bold"}>
+            {s.page ? (
+              <Link to="/prestations/$slug" params={{ slug: s.page }} className="hover:text-primary-glow">
+                {s.title}
+              </Link>
+            ) : (
+              s.title
+            )}
+          </Heading>
           {!compact && <p className="mt-2 text-sm text-muted-foreground">{s.text}</p>}
         </li>
       ))}

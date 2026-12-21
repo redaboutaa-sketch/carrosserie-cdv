@@ -1,6 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { notifyOwner } from "@lovable.dev/email-js";
-
 import { draftDamageDescription, type DamageDraft } from "./damage.server";
 import { buildDevisSubject, buildDevisText, matchesPhotoType, matchesVideoType, parseDamageForm, parseDevisForm } from "./devis";
 
@@ -24,6 +22,7 @@ export const submitDevis = createServerFn({ method: "POST" })
   .inputValidator(parseDevisForm)
   .handler(async ({ data }): Promise<{ ok: boolean }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { publicStorageUrl } = await import("./storage-url.server");
     const spam = data.trap.length > 0;
     const row = {
       full_name: data.fullName,
@@ -79,7 +78,7 @@ export const submitDevis = createServerFn({ method: "POST" })
     for (const [index, path] of paths.entries()) {
       const link = await supabaseAdmin.storage.from("devis-photos").createSignedUrl(path, 7 * 24 * 60 * 60);
       if (link.error || !link.data) return { ok: false };
-      photoLines.push(`Photo ${index + 1} : ${link.data.signedUrl}`);
+      photoLines.push(`Photo ${index + 1} : ${publicStorageUrl(link.data.signedUrl)}`);
     }
     const videoPaths: string[] = [];
     for (const [index, video] of data.videos.entries()) {
@@ -94,17 +93,17 @@ export const submitDevis = createServerFn({ method: "POST" })
     for (const [index, path] of videoPaths.entries()) {
       const link = await supabaseAdmin.storage.from("devis-videos").createSignedUrl(path, 7 * 24 * 60 * 60);
       if (link.error || !link.data) return { ok: false };
-      videoLines.push(`Vidéo ${index + 1} : ${link.data.signedUrl}`);
+      videoLines.push(`Vidéo ${index + 1} : ${publicStorageUrl(link.data.signedUrl)}`);
     }
     const text = [buildDevisText(data), ...(photoLines.length ? ["", "Photos du véhicule (liens privés valables 7 jours) :", ...photoLines] : []), ...(videoLines.length ? ["", "Vidéos du véhicule (liens privés valables 7 jours) :", ...videoLines] : [])].join("\n");
-    const result = await notifyOwner(
-      { subject: buildDevisSubject(data), text, replyTo: data.email },
-      {
-        apiKey: process.env["LOVABLE_API_KEY"],
-        idempotencyKey: `devis-${data.id}`,
-      },
-    );
-    if (!result.sent) return { ok: false };
+    const { sendDevisEmail } = await import("./email.server");
+    const sent = await sendDevisEmail({
+      subject: buildDevisSubject(data),
+      text,
+      replyTo: data.email,
+      idempotencyKey: `devis-${data.id}`,
+    });
+    if (!sent) return { ok: false };
 
     await supabaseAdmin.from("quote_requests").update({ email_sent: true }).eq("id", data.id);
     return { ok: true };

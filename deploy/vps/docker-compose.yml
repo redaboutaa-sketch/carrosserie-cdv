@@ -1,0 +1,263 @@
+# Carrosserie CDV — production
+# Projet compose : carrosserie-cdv (voir .env). Routage public via le Traefik partagé (/opt/traefik).
+# NE JAMAIS utiliser "docker compose down -v".
+
+name: carrosserie-cdv
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+networks:
+  traefik-public:
+    external: true
+  internal: # base et services Supabase : pas d'accès Internet, pas de port publié
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.248.140.0/28 # plage explicite : les pools Docker par défaut sont épuisés sur ce VPS
+
+volumes:
+  db-data: { name: carrosserie-cdv_db-data }
+  db-config: { name: carrosserie-cdv_db-config }
+  storage-data: { name: carrosserie-cdv_storage-data }
+
+services:
+  web:
+    image: carrosserie-cdv:${IMAGE_TAG:?IMAGE_TAG requis}
+    build:
+      context: ./app
+      dockerfile: ../docker/Dockerfile
+      additional_contexts:
+        assets: ./assets
+    container_name: carrosserie-cdv-web
+    restart: unless-stopped
+    env_file: ./runtime.env
+    environment:
+      # Supabase local (réseau interne) ; liens signés réécrits vers l'URL publique
+      SUPABASE_URL: http://supabase-gateway:8000
+      SUPABASE_PUBLIC_URL: https://carrosserie-cdv.fr
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY:?}
+    depends_on:
+      supabase-gateway: { condition: service_healthy }
+      storage: { condition: service_healthy }
+    # Accès local uniquement (healthcheck/diagnostic) ; le public passe par Traefik.
+    ports:
+      - "127.0.0.1:18570:3000"
+    networks:
+      - traefik-public
+      - internal
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: traefik-public
+      traefik.http.services.carrosserie-cdv.loadbalancer.server.port: "3000"
+
+      # Domaine principal
+      traefik.http.routers.carrosserie-cdv.rule: Host(`carrosserie-cdv.fr`)
+      traefik.http.routers.carrosserie-cdv.entrypoints: websecure
+      traefik.http.routers.carrosserie-cdv.tls.certresolver: letsencrypt
+      traefik.http.routers.carrosserie-cdv.service: carrosserie-cdv
+      traefik.http.routers.carrosserie-cdv.middlewares: carrosserie-cdv-headers@docker,carrosserie-cdv-body@docker,carrosserie-cdv-compress@docker
+
+      # Images (non versionnées) : cache navigateur 7 jours. Les /assets/* versionnés gardent l'en-tête immuable de Nitro.
+      traefik.http.routers.carrosserie-cdv-static.rule: Host(`carrosserie-cdv.fr`) && (PathPrefix(`/images/`) || PathPrefix(`/__l5e/`))
+      traefik.http.routers.carrosserie-cdv-static.entrypoints: websecure
+      traefik.http.routers.carrosserie-cdv-static.tls.certresolver: letsencrypt
+      traefik.http.routers.carrosserie-cdv-static.service: carrosserie-cdv
+      traefik.http.routers.carrosserie-cdv-static.middlewares: carrosserie-cdv-headers@docker,carrosserie-cdv-static-cache@docker
+      traefik.http.middlewares.carrosserie-cdv-static-cache.headers.customResponseHeaders.Cache-Control: public, max-age=604800
+
+      # Compression gzip/brotli des réponses texte (HTML, JS, CSS, XML, TXT)
+      traefik.http.middlewares.carrosserie-cdv-compress.compress: "true"
+
+      # www -> domaine principal (301)
+      traefik.http.routers.carrosserie-cdv-www.rule: Host(`www.carrosserie-cdv.fr`)
+      traefik.http.routers.carrosserie-cdv-www.entrypoints: websecure
+      traefik.http.routers.carrosserie-cdv-www.tls.certresolver: letsencrypt
+      traefik.http.routers.carrosserie-cdv-www.service: carrosserie-cdv
+      traefik.http.routers.carrosserie-cdv-www.middlewares: carrosserie-cdv-www@docker
+      traefik.http.middlewares.carrosserie-cdv-www.redirectregex.regex: ^https?://www\.carrosserie-cdv\.fr/(.*)
+      traefik.http.middlewares.carrosserie-cdv-www.redirectregex.replacement: https://carrosserie-cdv.fr/$${1}
+      traefik.http.middlewares.carrosserie-cdv-www.redirectregex.permanent: "true"
+
+      # Taille max de requête : 5 photos x 5 Mo + 2 vidéos x 20 Mo + marge = 70 Mo
+      traefik.http.middlewares.carrosserie-cdv-body.buffering.maxRequestBodyBytes: "73400320"
+      traefik.http.middlewares.carrosserie-cdv-body.buffering.memRequestBodyBytes: "2097152"
+
+      # En-têtes de sécurité
+      traefik.http.middlewares.carrosserie-cdv-headers.headers.stsSeconds: "31536000"
+      traefik.http.middlewares.carrosserie-cdv-headers.headers.stsIncludeSubdomains: "true"
+      traefik.http.middlewares.carrosserie-cdv-headers.headers.contentTypeNosniff: "true"
+      traefik.http.middlewares.carrosserie-cdv-headers.headers.customFrameOptionsValue: SAMEORIGIN
+      traefik.http.middlewares.carrosserie-cdv-headers.headers.referrerPolicy: strict-origin-when-cross-origin
+      traefik.http.middlewares.carrosserie-cdv-headers.headers.permissionsPolicy: camera=(), microphone=(), geolocation=(), payment=()
+
+  # ======================= Supabase autonome (minimal : base, API, stockage) =======================
+  db:
+    image: supabase/postgres:17.6.1.136@sha256:f371b5f3f2ac0a05703f33d6e6134515fb2498cab708fb948a0aeb7481467c00
+    container_name: carrosserie-cdv-db
+    restart: unless-stopped
+    networks: [internal]
+    volumes:
+      - ./supabase/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - ./supabase/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
+      - db-data:/var/lib/postgresql/data
+      - db-config:/etc/postgresql-custom
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: postgres
+      POSTGRES_DB: postgres
+      JWT_EXP: 3600
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_min_messages=fatal", "-c", "shared_buffers=128MB"]
+    shm_size: 128m
+    mem_limit: 768m
+    cpus: 1.0
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  rest:
+    image: postgrest/postgrest:v14.18@sha256:c7cd7e265a85b05248abf53f4473fcec7e327c282d0bd0cf60f1551996d09fcf
+    container_name: carrosserie-cdv-rest
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    networks: [internal]
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_DB_EXTRA_SEARCH_PATH: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET:?}
+      PGRST_ADMIN_SERVER_PORT: 3001
+      PGRST_ADMIN_SERVER_HOST: localhost
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.5
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "postgrest", "--ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  storage:
+    image: supabase/storage-api:v1.98.7@sha256:4d72e2a446855a8c5e9c91b5772b39a28e9f492ef032bb30f2bb9e9749efca6f
+    container_name: carrosserie-cdv-storage
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+      rest: { condition: service_started }
+    networks: [internal]
+    volumes:
+      - storage-data:/var/lib/storage
+    environment:
+      ANON_KEY: ${ANON_KEY:?}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY:?}
+      AUTH_JWT_SECRET: ${JWT_SECRET:?}
+      PGRST_JWT_SECRET: ${JWT_SECRET:?}
+      POSTGREST_URL: http://rest:3000
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      REQUEST_ALLOW_X_FORWARDED_PATH: "true"
+      FILE_SIZE_LIMIT: 26214400
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      GLOBAL_S3_BUCKET: stub
+      TENANT_ID: stub
+      REGION: stub
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:5000/status"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Passerelle interne pour supabase-js (SUPABASE_URL=http://supabase-gateway:8000)
+  supabase-gateway:
+    image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    container_name: carrosserie-cdv-supabase-gateway
+    restart: unless-stopped
+    depends_on: [rest, storage]
+    networks: [internal]
+    volumes:
+      - ./supabase/nginx/gateway.conf:/etc/nginx/conf.d/default.conf:ro
+    tmpfs: ["/var/cache/nginx", "/var/run"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    cpus: 0.25
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Seule partie publique de Supabase : téléchargement par lien signé (liens des e-mails de devis)
+  storage-public:
+    image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    container_name: carrosserie-cdv-storage-public
+    restart: unless-stopped
+    depends_on: [storage]
+    networks: [internal, traefik-public]
+    volumes:
+      - ./supabase/nginx/storage-public.conf:/etc/nginx/conf.d/default.conf:ro
+    tmpfs: ["/var/cache/nginx", "/var/run"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    cpus: 0.25
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: traefik-public
+      traefik.http.services.carrosserie-cdv-storage.loadbalancer.server.port: "8080"
+      traefik.http.routers.carrosserie-cdv-storage.rule: Host(`carrosserie-cdv.fr`) && PathPrefix(`/storage/v1/object/sign/`)
+      traefik.http.routers.carrosserie-cdv-storage.priority: "1000"
+      traefik.http.routers.carrosserie-cdv-storage.entrypoints: websecure
+      traefik.http.routers.carrosserie-cdv-storage.tls.certresolver: letsencrypt
+      traefik.http.routers.carrosserie-cdv-storage.service: carrosserie-cdv-storage
+      traefik.http.routers.carrosserie-cdv-storage.middlewares: carrosserie-cdv-headers@docker
